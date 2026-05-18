@@ -40,3 +40,29 @@
 - prompt、规则、架构约束尽量都版本化落在仓库里。
 - 复杂任务不要只靠聊天上下文，应该落 execution plan。
 - 完成的代码变更要记到 `docs/histories/`。
+
+## Cursor Cloud specific instructions
+
+This is a cross-platform Computer Use MCP server. On the Linux Cloud VM, only the **Go-based Linux/Windows runtimes** and **Node.js tooling** can be built and tested (Swift/macOS requires macOS).
+
+### Key commands
+
+| Task | Command |
+|------|---------|
+| Go tests (Linux) | `cd apps/OpenComputerUseLinux && go test ./...` |
+| Go tests (Windows) | `cd apps/OpenComputerUseWindows && go test ./...` |
+| Go tests (CLI helper) | `cd scripts/computer-use-cli && go test ./...` |
+| Build Linux binary | `./scripts/build-open-computer-use-linux.sh --arch amd64` |
+| CI checks (docs, pinning, syntax) | `./scripts/check-docs.sh && ./scripts/check-action-pinning.sh` |
+| Shell syntax check | `find scripts -type f -name '*.sh' -exec bash -n {} \;` |
+| Node syntax check | `find scripts -type f -name '*.mjs' -exec node --check {} \;` |
+| MCP server test | `echo '{"jsonrpc":"2.0","id":1,"method":"initialize",...}' \| ./dist/linux/amd64/open-computer-use mcp` |
+
+### Environment notes
+
+- **Node.js 24** is required (`nvm use 24`). The update script handles this.
+- **Go 1.22+** is pre-installed at `/usr/bin/go`.
+- **AT-SPI2 packages** (`python3-gi`, `gir1.2-atspi-2.0`, `gir1.2-gdk-3.0`) are needed for the Linux runtime's Python bridge. These are system packages, not managed by the update script.
+- The `make ci` target will fail at `check-repo-hygiene.sh` because some `.github/` files are missing from the repo (pre-existing state). Run CI steps individually or skip `check-repo-hygiene.sh`.
+- The Linux runtime's `list_apps` / `get_app_state` / action tools require an active desktop session with D-Bus/AT-SPI2. In headless Cloud VMs, the MCP server still starts and responds to `initialize` / `tools/list`, but tool calls that need a display will return a clear error.
+- Built Linux binary lands at `dist/linux/amd64/open-computer-use`.
